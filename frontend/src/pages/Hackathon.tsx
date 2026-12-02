@@ -1,0 +1,524 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { Helmet } from "react-helmet-async";
+import Layout from "@/components/Layout";
+import Navbar from "@/components/Navbar";
+
+/* ═══════════════════════════ Datos del evento ═══════════════════════════ */
+
+// Enlace del formulario de registro (incluye reglamento y aviso de privacidad).
+const FORM_URL = "#registro";
+const CONTACT_EMAIL = "emmanuelpastor@hackchain.app";
+
+// México no utiliza horario de verano: UTC-6 todo el año.
+const EVENT_START = new Date("2027-01-09T08:00:00-06:00");
+const EVENT_END = new Date("2027-01-09T22:00:00-06:00");
+const PAYMENT_DEADLINE = new Date("2027-01-03T23:59:59-06:00");
+
+const EVENT = {
+  name: "Hackathon HackChain Lázaro Cárdenas",
+  edition: "Primera edición",
+  dateLabel: "Sábado 9 de enero de 2027",
+  hoursLabel: "8:00 a. m. a 10:00 p. m.",
+  venue: "Salón Marrakech, Hotel Casablanca",
+  city: "Lázaro Cárdenas, Michoacán",
+  fee: "$500 MXN",
+  capacity: 60,
+  teams: 12,
+  teamSize: 5,
+  deadline: "3 de enero de 2027",
+  prizeFrom: "$2,500 MXN",
+};
+
+type EventStatus = "open" | "closed" | "live" | "finished";
+
+const STATUS: Record<EventStatus, { label: string; dot: string }> = {
+  open: { label: "Registro abierto", dot: "bg-teal-300" },
+  closed: { label: "Registro cerrado", dot: "bg-white/30" },
+  live: { label: "Evento en curso", dot: "bg-fuchsia-400" },
+  finished: { label: "Evento concluido", dot: "bg-white/30" },
+};
+
+function getEventStatus(now: Date): EventStatus {
+  if (now >= EVENT_END) return "finished";
+  if (now >= EVENT_START) return "live";
+  if (now > PAYMENT_DEADLINE) return "closed";
+  return "open";
+}
+
+function getTimeLeft(now: Date) {
+  const s = Math.floor(Math.max(0, EVENT_START.getTime() - now.getTime()) / 1000);
+  return {
+    Días: Math.floor(s / 86400),
+    Horas: Math.floor((s % 86400) / 3600),
+    Minutos: Math.floor((s % 3600) / 60),
+    Segundos: s % 60,
+  };
+}
+
+const STATS: [string, string][] = [
+  [String(EVENT.capacity), "Participantes"],
+  [String(EVENT.teams), "Equipos de " + EVENT.teamSize],
+  ["10 h", "De desarrollo"],
+  ["Desde $2,500", "Premio por equipo"],
+];
+
+const INCLUDES: [string, string][] = [
+  ["Alimentos y bebidas", "Café de bienvenida, comida y cena durante la jornada."],
+  ["Playera y gafete", "Playera conmemorativa del evento y gafete de identificación."],
+  ["Certificado de participación", "Emitido por HackChain a todos los participantes."],
+  ["Premios en efectivo", `Para los tres primeros lugares, desde ${EVENT.prizeFrom} por equipo.`],
+  ["Prototipo funcional", "Un proyecto desarrollado en el evento para su portafolio profesional."],
+  ["Visibilidad ante empresas", "Los patrocinadores conocen el perfil y el proyecto de quienes lo autoricen."],
+];
+
+const STEPS: [string, string][] = [
+  ["Registro", "Complete el formulario de registro. En él se aceptan el reglamento y el aviso de privacidad del evento."],
+  ["Pago de la cuota", `La cuota es de ${EVENT.fee} por persona, mediante transferencia, a más tardar el ${EVENT.deadline}.`],
+  ["Confirmación", "El lugar queda confirmado al recibir el pago y el comprobante. Los lugares se asignan por orden de pago confirmado."],
+  ["Conformación de equipos", "Los equipos se integran por cinco personas. Quien no cuente con equipo podrá formarlo al inicio del evento, con apoyo del organizador."],
+];
+
+const SCHEDULE: [string, string][] = [
+  ["8:00 – 9:00", "Registro, entrega de gafetes, café y conformación de equipos"],
+  ["9:00 – 9:30", "Bienvenida, lectura del reglamento, criterios del jurado y presentación de los retos"],
+  ["9:30", "Inicio del desarrollo"],
+  ["14:00 – 15:00", "Comida"],
+  ["19:30", "Cierre del desarrollo y entrega de prototipos"],
+  ["19:30 – 20:30", "Cena"],
+  ["20:30 – 21:30", "Presentación de proyectos ante el jurado"],
+  ["21:30 – 22:00", "Deliberación y premiación"],
+  ["22:00", "Clausura y fotografía grupal"],
+];
+
+const CRITERIA: [string, number][] = [
+  ["Funcionalidad del prototipo", 30],
+  ["Innovación", 20],
+  ["Impacto y relevancia para la región", 20],
+  ["Calidad técnica", 15],
+  ["Presentación", 15],
+];
+
+type Tier = { name: string; price: string; slots: string; text: string; ring: string; items: string[]; featured?: boolean };
+
+const TIERS: Tier[] = [
+  {
+    name: "Oro",
+    price: "$10,000 MXN",
+    slots: "1 lugar",
+    text: "text-amber-300",
+    ring: "border-amber-300/40 bg-amber-300/[0.04]",
+    featured: true,
+    items: [
+      "Mención como patrocinador principal",
+      "Mensaje de bienvenida en el evento",
+      "Un lugar en el jurado",
+      "Logotipo principal en la promoción y en el evento",
+      "Reto propuesto por su empresa",
+      "Stand durante el evento",
+      "Acceso a los perfiles y proyectos de todos los participantes",
+    ],
+  },
+  {
+    name: "Plata",
+    price: "$5,000 MXN",
+    slots: "2 lugares",
+    text: "text-slate-200",
+    ring: "border-white/15 bg-white/[0.03]",
+    items: [
+      "Un lugar en el jurado",
+      "Logotipo en la promoción y en el evento",
+      "Reto propuesto por su empresa",
+      "Stand durante el evento",
+      "Acceso a los perfiles y proyectos de los finalistas",
+    ],
+  },
+  {
+    name: "Bronce",
+    price: "$2,000 MXN",
+    slots: "Sin límite de lugares",
+    text: "text-orange-300",
+    ring: "border-white/15 bg-white/[0.03]",
+    items: ["Logotipo en la promoción y en el evento", "Acceso a los perfiles y proyectos de los finalistas"],
+  },
+];
+
+const FAQS: [string, string][] = [
+  ["¿Quién puede participar?", "Personas mayores de 18 años, con o sin experiencia previa en desarrollo de software."],
+  ["¿Es necesario contar con un equipo?", "No. Quien no tenga equipo completo podrá formarlo al inicio del evento, con apoyo del organizador."],
+  ["¿Qué debe llevar cada participante?", "Su propia computadora portátil. Se permite el uso de librerías, código abierto con licencia y herramientas de inteligencia artificial."],
+  ["¿Cuándo se dan a conocer los retos?", "Al inicio del evento. Es posible planear ideas y realizar diseños previos, pero la programación del proyecto debe comenzar durante el hackathon."],
+  ["¿En qué consiste el premio?", `Los tres primeros lugares reciben el mismo premio por equipo, desde ${EVENT.prizeFrom}. El monto final puede aumentar con el apoyo de patrocinadores y se anunciará el ${EVENT.deadline}. Se paga por transferencia a un representante del equipo, en un máximo de 5 días hábiles posteriores al evento.`],
+  ["¿Existe reembolso de la cuota?", `Quien cancele a más tardar el ${EVENT.deadline} recibe el reembolso completo. Después de esa fecha no hay reembolso, pero puede ceder su lugar a otra persona avisando al organizador. Si no se completan al menos 6 equipos con pago confirmado, el organizador podrá cancelar o ajustar el evento y reembolsará el 100 % de las cuotas en un máximo de 5 días hábiles.`],
+  ["¿Quién conserva la propiedad de los proyectos?", "Los participantes. Autorizan al organizador a mostrar el nombre y una descripción del proyecto en la difusión del evento. Los patrocinadores no adquieren derechos sobre los proyectos, salvo acuerdo escrito con el equipo."],
+  ["¿Cómo se tratan los datos personales?", "Conforme al aviso de privacidad del evento, que se acepta en el formulario de registro. Los patrocinadores solo reciben los datos de quienes aceptan dicho aviso."],
+  ["¿Qué conducta se espera de los asistentes?", "Respeto hacia participantes, organizadores, jurado y personal del hotel. No se toleran el acoso, la discriminación, las amenazas ni el plagio; el incumplimiento puede derivar en descalificación sin reembolso."],
+];
+
+const SPONSOR_MAILTO = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Patrocinio – Hackathon HackChain Lázaro Cárdenas")}`;
+
+/* ═══════════════════════════ Componentes base ═══════════════════════════ */
+
+function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) {
+  return (
+    <div className="mb-8">
+      <p className="text-xs font-medium uppercase tracking-[0.25em] text-teal-300/80 mb-3">{eyebrow}</p>
+      <h2 className="text-2xl sm:text-3xl font-bold text-white leading-tight">{title}</h2>
+      {children && <p className="mt-3 text-white/60 leading-relaxed">{children}</p>}
+    </div>
+  );
+}
+
+function CtaButton({ children = "Completar registro" }: { children?: ReactNode }) {
+  return (
+    <a
+      href={FORM_URL}
+      className="inline-block rounded-xl bg-gradient-to-r from-teal-400 via-fuchsia-500 to-purple-500 px-8 py-4 text-base font-semibold text-white shadow-lg shadow-fuchsia-500/20 transition hover:opacity-90 hover:-translate-y-0.5"
+    >
+      {children}
+    </a>
+  );
+}
+
+const card = "rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm";
+
+/* ═══════════════════════════ Secciones ═══════════════════════════ */
+
+function Hero() {
+  // null hasta montar, para evitar diferencias entre servidor y cliente.
+  const [now, setNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setNow(new Date());
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const status = now ? getEventStatus(now) : "open";
+  const left = getTimeLeft(now ?? new Date());
+  const showCountdown = now !== null && (status === "open" || status === "closed");
+
+  const info: [string, string][] = [
+    ["Fecha", EVENT.dateLabel],
+    ["Horario", EVENT.hoursLabel],
+    ["Sede", EVENT.venue],
+  ];
+
+  return (
+    <section className="text-center mb-20">
+      <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-xs text-white/70 mb-8">
+        <span className={`h-2 w-2 rounded-full ${STATUS[status].dot}`} />
+        {STATUS[status].label}
+      </span>
+
+      <p className="text-xs uppercase tracking-[0.3em] text-teal-300/80 mb-4">{EVENT.edition}</p>
+      <h1 className="text-3xl min-[400px]:text-4xl sm:text-6xl font-extrabold leading-[1.05] mb-6">
+        <span className="text-white">Hackathon HackChain</span>
+        <br />
+        <span className="whitespace-nowrap bg-gradient-to-r from-teal-300 via-fuchsia-400 to-purple-400 bg-clip-text text-transparent">
+          Lázaro Cárdenas
+        </span>
+      </h1>
+      <p className="mx-auto max-w-xl text-lg text-white/60 leading-relaxed mb-10">
+        Una jornada para integrar equipos, desarrollar un prototipo de software y presentarlo ante un jurado.
+      </p>
+
+      {showCountdown && (
+        <div className="mx-auto mb-10 grid max-w-md grid-cols-4 gap-3" aria-label="Cuenta regresiva al inicio del evento">
+          {Object.entries(left).map(([label, value]) => (
+            <div key={label} className={`${card} py-3`}>
+              <div className="text-2xl sm:text-3xl font-semibold text-white tabular-nums">{String(value).padStart(2, "0")}</div>
+              <div className="mt-1 text-[10px] uppercase tracking-widest text-white/40">{label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mx-auto mb-10 grid max-w-2xl gap-3 sm:grid-cols-3">
+        {info.map(([label, value]) => (
+          <div key={label} className={`${card} px-4 py-4`}>
+            <p className="text-[11px] uppercase tracking-widest text-white/40 mb-1">{label}</p>
+            <p className="text-sm font-medium text-white">{value}</p>
+          </div>
+        ))}
+      </div>
+
+      {status === "open" && (
+        <div className="flex flex-col items-center gap-3">
+          <CtaButton />
+          <p className="text-xs text-white/40">
+            Cuota de {EVENT.fee} por persona · {EVENT.capacity} lugares · Pago a más tardar el {EVENT.deadline}
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Stats() {
+  return (
+    <section className="mb-24">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {STATS.map(([value, label]) => (
+          <div key={label} className={`${card} px-4 py-5 text-center`}>
+            <p className="bg-gradient-to-r from-teal-300 to-fuchsia-400 bg-clip-text text-xl sm:text-2xl font-bold text-transparent">
+              {value}
+            </p>
+            <p className="mt-1 text-xs text-white/50">{label}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function About() {
+  return (
+    <section className="mb-24">
+      <SectionHeading eyebrow="El evento" title="De la idea al prototipo en una sola jornada">
+        Esta es la primera edición del Hackathon HackChain en {EVENT.city}. Hasta{" "}
+        {EVENT.capacity} participantes, organizados en {EVENT.teams} equipos de {EVENT.teamSize} integrantes, resuelven retos
+        planteados por empresas de la región y presentan un prototipo funcional ante un jurado.
+      </SectionHeading>
+      <p className="text-white/60 leading-relaxed">
+        HackChain es una plataforma que vincula a talento, educadores y empresas. Esta es la edición Lázaro Cárdenas de su hackathon.
+      </p>
+    </section>
+  );
+}
+
+function Includes() {
+  return (
+    <section className="mb-24">
+      <SectionHeading eyebrow="Cuota de participación" title="Qué incluye su registro" />
+      <div className="grid gap-4 sm:grid-cols-2">
+        {INCLUDES.map(([title, text], i) => (
+          <div key={title} className={`${card} p-5 transition hover:border-fuchsia-400/30`}>
+            <span className="mb-3 flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-teal-400/20 to-fuchsia-500/20 text-sm font-semibold text-teal-200">
+              {i + 1}
+            </span>
+            <h3 className="mb-1 font-semibold text-white">{title}</h3>
+            <p className="text-sm leading-relaxed text-white/60">{text}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Process() {
+  return (
+    <section id="registro" className="mb-24 scroll-mt-28">
+      <SectionHeading eyebrow="Proceso" title="Cómo participar" />
+      <ol className="mb-10 space-y-4">
+        {STEPS.map(([title, text], i) => (
+          <li key={title} className={`${card} flex gap-5 p-5`}>
+            <span className="text-3xl font-bold leading-none text-fuchsia-400/90 w-8 shrink-0">{i + 1}</span>
+            <div>
+              <h3 className="mb-1 font-semibold text-white">{title}</h3>
+              <p className="text-sm sm:text-base leading-relaxed text-white/60">{text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="rounded-2xl border border-fuchsia-400/20 bg-gradient-to-br from-teal-400/[0.06] via-fuchsia-500/[0.06] to-purple-500/[0.08] p-8 text-center">
+        <p className="mb-1 text-lg font-semibold text-white">Cupo limitado a {EVENT.capacity} participantes</p>
+        <p className="mb-6 text-sm text-white/55">
+          Cuota de {EVENT.fee} por persona. Fecha límite de pago: {EVENT.deadline}.
+        </p>
+        <CtaButton />
+      </div>
+    </section>
+  );
+}
+
+function Schedule() {
+  return (
+    <section className="mb-24">
+      <SectionHeading eyebrow={EVENT.dateLabel} title="Programa" />
+      <ol className="relative ml-2 border-l border-white/10">
+        {SCHEDULE.map(([time, text]) => (
+          <li key={time + text} className="relative pb-6 pl-8 last:pb-0">
+            <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-gradient-to-br from-teal-300 to-fuchsia-400 ring-4 ring-[#0b0b14]" />
+            <p className="font-mono text-sm text-teal-300">{time}</p>
+            <p className="mt-0.5 text-white/80">{text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function PrizesAndJury() {
+  return (
+    <section className="mb-24">
+      <SectionHeading eyebrow="Reconocimientos" title="Premios y jurado" />
+
+      <div className="mb-8 rounded-2xl border border-fuchsia-400/20 bg-gradient-to-br from-fuchsia-500/[0.08] to-purple-500/[0.06] p-8 text-center">
+        <p className="text-xs uppercase tracking-[0.25em] text-white/50 mb-2">Tres primeros lugares</p>
+        <p className="bg-gradient-to-r from-teal-300 via-fuchsia-400 to-purple-400 bg-clip-text text-4xl sm:text-5xl font-extrabold text-transparent">
+          Desde {EVENT.prizeFrom}
+        </p>
+        <p className="mt-1 text-sm text-white/50">por equipo</p>
+        <p className="mx-auto mt-5 max-w-lg text-sm leading-relaxed text-white/60">
+          Los tres primeros lugares reciben el mismo premio. El monto final puede aumentar con el apoyo de patrocinadores y se
+          anunciará el {EVENT.deadline}. Todos los participantes reciben certificado de participación de HackChain.
+        </p>
+      </div>
+
+      <div className={`${card} p-6`}>
+        <h3 className="mb-2 text-lg font-semibold text-white">Jurado</h3>
+        <p className="mb-6 text-sm leading-relaxed text-white/60">
+          Integrado por 4 personas independientes y 3 patrocinadores del evento. Cada equipo dispone de 5 minutos de
+          presentación y 5 minutos para responder preguntas.
+        </p>
+        <h3 className="mb-4 text-lg font-semibold text-white">Criterios de evaluación</h3>
+        <ul className="space-y-4">
+          {CRITERIA.map(([name, pct]) => (
+            <li key={name}>
+              <div className="mb-1.5 flex justify-between text-sm">
+                <span className="text-white/80">{name}</span>
+                <span className="tabular-nums text-white/50">{pct} %</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-white/10">
+                <div className="h-full rounded-full bg-gradient-to-r from-teal-300 to-fuchsia-500" style={{ width: `${pct * 3}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function Sponsors() {
+  return (
+    <section className="mb-24">
+      <SectionHeading eyebrow="Empresas" title="Niveles de patrocinio">
+        Conozca talento local, plantee un reto para su empresa y obtenga visibilidad para su marca en la comunidad.
+      </SectionHeading>
+
+      <div className="space-y-4">
+        {TIERS.map((tier) => (
+          <article key={tier.name} className={`relative rounded-2xl border p-6 ${tier.ring}`}>
+            {tier.featured && (
+              <span className="absolute right-5 top-0 -translate-y-1/2 rounded-full bg-amber-300 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-black">
+                Patrocinador principal
+              </span>
+            )}
+            <header className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className={`text-xl font-bold ${tier.text}`}>{tier.name}</h3>
+              <p className="text-sm">
+                <span className="font-semibold text-white">{tier.price}</span>
+                <span className="text-white/40"> · {tier.slots}</span>
+              </p>
+            </header>
+            <ul className="space-y-2 text-sm text-white/70 sm:text-base">
+              {tier.items.map((item) => (
+                <li key={item} className="flex gap-3">
+                  <span aria-hidden="true" className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-current ${tier.text}`} />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+
+      <p className="mt-6 text-sm text-white/50">
+        Para solicitar información sobre patrocinios, escriba a{" "}
+        <a href={SPONSOR_MAILTO} className="text-teal-300 hover:underline">
+          {CONTACT_EMAIL}
+        </a>
+        .
+      </p>
+    </section>
+  );
+}
+
+function Faq() {
+  return (
+    <section className="mb-24">
+      <SectionHeading eyebrow="Información general" title="Preguntas frecuentes" />
+      <div className="space-y-3">
+        {FAQS.map(([q, a]) => (
+          <details key={q} className={`${card} group px-5 py-4 open:border-fuchsia-400/30`}>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-white">
+              {q}
+              <span aria-hidden="true" className="text-xl leading-none text-white/40 transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <p className="mt-3 text-sm leading-relaxed text-white/60 sm:text-base">{a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function FinalCta() {
+  const open = getEventStatus(new Date()) === "open";
+  if (!open) return null;
+  return (
+    <section className="mb-24 rounded-3xl border border-white/10 bg-gradient-to-br from-teal-400/[0.08] via-fuchsia-500/[0.08] to-purple-500/[0.1] px-6 py-12 text-center">
+      <h2 className="mb-3 text-2xl sm:text-3xl font-bold text-white">Asegure su lugar en la primera edición</h2>
+      <p className="mx-auto mb-8 max-w-md text-white/60">
+        El cupo es de {EVENT.capacity} participantes y se asigna por orden de pago confirmado.
+      </p>
+      <CtaButton />
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="space-y-2 border-t border-white/10 pt-8 text-center text-sm text-white/40">
+      <p>
+        Organizado por HackChain<sup className="text-[10px]">®</sup> · {EVENT.city}
+      </p>
+      <p>El reglamento y el aviso de privacidad se encuentran incluidos en el formulario de registro.</p>
+      <p>
+        Contacto:{" "}
+        <a href={`mailto:${CONTACT_EMAIL}`} className="text-teal-300 hover:underline">
+          {CONTACT_EMAIL}
+        </a>
+      </p>
+    </footer>
+  );
+}
+
+/* ═══════════════════════════ Página ═══════════════════════════ */
+
+export default function HackathonPage() {
+  return (
+    <Layout>
+      <Helmet>
+        <title>Hackathon HackChain Lázaro Cárdenas | 9 de enero de 2027</title>
+        <meta
+          name="description"
+          content="Primera edición del Hackathon HackChain en Lázaro Cárdenas. 9 de enero de 2027, Hotel Casablanca. Premios desde $2,500 MXN por equipo."
+        />
+        <meta property="og:title" content="Hackathon HackChain Lázaro Cárdenas" />
+        <meta property="og:description" content="Una jornada de desarrollo de software con premios desde $2,500 MXN por equipo. Cupo limitado a 60 participantes." />
+      </Helmet>
+      <Navbar />
+      <main className="relative overflow-hidden pt-28 pb-24 sm:pt-32">
+        {/* Ambient glow */}
+        <div className="pointer-events-none absolute left-1/2 top-1/4 h-[500px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-purple-500/[0.06] blur-[140px]" />
+        <div className="pointer-events-none absolute left-1/4 top-[55%] h-[400px] w-[500px] -translate-x-1/2 rounded-full bg-teal-400/[0.04] blur-[140px]" />
+
+        <div className="relative z-10 mx-auto max-w-3xl px-4 sm:px-6">
+          <Hero />
+          <Stats />
+          <About />
+          <Includes />
+          <Process />
+          <Schedule />
+          <PrizesAndJury />
+          <Sponsors />
+          <Faq />
+          <FinalCta />
+          <Footer />
+        </div>
+      </main>
+    </Layout>
+  );
+}

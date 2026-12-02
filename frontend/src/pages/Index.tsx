@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import Layout from '@/components/Layout';
 import Navbar from '@/components/Navbar';
 import HeroSection from '@/components/HeroSection';
@@ -18,12 +19,24 @@ const Index = () => {
       <Navbar />
       <main>
         <HeroSection />
+
+        {/* Botón al Hackathon */}
+        <div className="relative z-10 flex justify-center px-4 py-8">
+          <Link
+            to="/hackathon"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-400 via-fuchsia-500 to-purple-500 px-8 py-4 text-center text-base font-semibold text-white shadow-lg shadow-fuchsia-500/20 transition hover:-translate-y-0.5 hover:opacity-90"
+          >
+            Hackathon HackChain Lázaro Cárdenas
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+
         <FeatureBlocks />
         <ValueProposition />
         <CallToAction />
 
-<section className="pt-8 pb-24 md:pb-40 relative text-center snap-start snap-always">
-            {/* Section-tinted scrim over the global mosaic — mixed accent */}
+        <section className="pt-8 pb-24 md:pb-40 relative text-center snap-start snap-always">
+          {/* Section-tinted scrim over the global mosaic — mixed accent */}
           <div className="absolute inset-0 -z-10 bg-[#180528]/60" />
           <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#F743EE]/[0.04] via-[#8B11D1]/[0.04] to-[#4BC6B9]/[0.04]" />
 

@@ -32,6 +32,7 @@ const AboutUs = lazy(() => import("./pages/AboutUs"));
 const Contact = lazy(() => import("./pages/Contact"));
 const TokenHack = lazy(() => import("./pages/TokenHack"));
 const PresalePage = lazy(() => import("./pages/PresalePage"));
+const HackathonPage = lazy(() => import("./pages/Hackathon"));
 const CookiePolicy = lazy(() => import("./pages/legal/CookiePolicy"));
 const PrivacyPolicy = lazy(() => import("./pages/legal/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./pages/legal/TermsOfService"));
@@ -99,6 +100,7 @@ const App = () => {
                 <Route path="/about" element={<AboutUs />} />
                 <Route path="/token" element={<TokenHack />} />
                 <Route path="/presale" element={<PresalePage />} />
+                <Route path="/hackathon" element={<HackathonPage />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/nft-creator" element={<NFTCreator />} />
                 <Route path="/jobs" element={<Jobs />} />
