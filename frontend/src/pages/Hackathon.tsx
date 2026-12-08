@@ -156,6 +156,25 @@ const FAQS: [string, string][] = [
 
 const SPONSOR_MAILTO = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Patrocinio – Hackathon HackChain Lázaro Cárdenas")}`;
 
+/* ═══════════════════════════ Panel de confirmados ═══════════════════════════ */
+
+type Person = { name: string; role?: string; photo?: string };
+
+// Agregue aquí a cada persona al confirmarse. Ejemplo:
+// { name: "Ana Pérez", role: "Mentora", photo: "/images/hackathon/ana.png" }
+// Para patrocinadores, "photo" es el logotipo.
+const CONFIRMED = {
+  oro: [] as Person[],
+  plata: [] as Person[],
+  bronce: [] as Person[],
+  jurado: [{ name: "Jesús Solís", photo: "/images/hackathon/jesus-solis.png" },{ name: "Alfonso Galiendo", photo: "/images/hackathon/alfonso-galiendo.png" },{ name: "Raul Torres", photo: "/images/hackathon/raul-torres.png" },] as Person[],
+  mentores: [] as Person[],
+  participantes: [] as Person[],
+};
+
+const fill = (total: number, confirmed: Person[]): (Person | null)[] =>
+  Array.from({ length: total }, (_, i) => confirmed[i] ?? null);
+
 /* ═══════════════════════════ Componentes base ═══════════════════════════ */
 
 function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) {
@@ -468,6 +487,143 @@ function FinalCta() {
   );
 }
 
+/* ─────────────── Panel de confirmados ─────────────── */
+
+function UserIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.2 0-7.5 2.2-7.5 5v1.5h15V19c0-2.8-3.3-5-7.5-5Z" />
+    </svg>
+  );
+}
+
+function GroupHeader({ title, confirmed, total }: { title: string; confirmed: number; total: number }) {
+  return (
+    <div className="mb-5 flex items-center gap-4">
+      <h3 className="text-lg font-semibold text-white">{title}</h3>
+      <div className="h-px flex-grow bg-white/10" />
+      <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs tabular-nums text-white/60">
+        {confirmed} / {total} confirmados
+      </span>
+    </div>
+  );
+}
+
+function PersonSlot({ person, size = "md" }: { person: Person | null; size?: "sm" | "md" }) {
+  const dim = size === "sm" ? "h-14 w-14 sm:h-16 sm:w-16" : "h-20 w-20 sm:h-24 sm:w-24";
+  return (
+    <div className="flex flex-col items-center text-center">
+      {person ? (
+        <div className={`${dim} rounded-full bg-gradient-to-br from-teal-300 via-fuchsia-400 to-purple-500 p-[2px]`}>
+          {person.photo ? (
+            <img src={person.photo} alt={person.name} className="h-full w-full rounded-full object-cover" />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center rounded-full bg-[#0b0b14] text-white/60">
+              <UserIcon className="h-1/2 w-1/2" />
+            </div>
+          )}
+        </div>
+      ) : (
+        <div
+          className={`${dim} flex animate-pulse items-center justify-center rounded-full border border-dashed border-white/20 bg-white/[0.03] text-white/20`}
+        >
+          <UserIcon className="h-1/2 w-1/2" />
+        </div>
+      )}
+      <p className={`mt-2 text-xs leading-tight ${person ? "font-medium text-white" : "text-white/30"}`}>
+        {person ? person.name : "Por confirmar"}
+      </p>
+      {person?.role && <p className="text-[11px] text-white/45">{person.role}</p>}
+    </div>
+  );
+}
+
+function SponsorSlot({ person, tier }: { person: Person | null; tier: Tier }) {
+  return (
+    <div className={`flex min-h-[88px] items-center justify-center rounded-2xl border p-4 ${tier.ring}`}>
+      {person?.photo ? (
+        <img src={person.photo} alt={person.name} className="max-h-16 object-contain" />
+      ) : (
+        <div className="text-center">
+          <p className={`text-sm font-semibold ${tier.text}`}>{person ? person.name : `Patrocinador ${tier.name}`}</p>
+          {!person && <p className="mt-0.5 text-[11px] text-white/30">Por confirmar</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ConfirmedPanel() {
+  const sponsorGroups = [
+    { tier: TIERS[0], list: fill(1, CONFIRMED.oro), cols: "grid-cols-1" },
+    { tier: TIERS[1], list: fill(2, CONFIRMED.plata), cols: "grid-cols-2" },
+    { tier: TIERS[2], list: fill(3, CONFIRMED.bronce), cols: "grid-cols-2 sm:grid-cols-3" },
+  ];
+  const jurado = fill(7, CONFIRMED.jurado);
+  const mentores = fill(12, CONFIRMED.mentores);
+  const participantes = fill(EVENT.capacity, CONFIRMED.participantes);
+  const count = (l: (Person | null)[]) => l.filter(Boolean).length;
+
+  const sponsorTotal = sponsorGroups.reduce((n, g) => n + g.list.length, 0);
+  const sponsorDone = sponsorGroups.reduce((n, g) => n + count(g.list), 0);
+
+  return (
+    <section className="mb-24">
+      <SectionHeading eyebrow="Comunidad" title="Confirmados">
+        Este panel se actualiza conforme se confirma la participación de patrocinadores, jurado, mentores y participantes.
+      </SectionHeading>
+
+      <div className="space-y-12">
+        {/* Patrocinadores */}
+        <div>
+          <GroupHeader title="Patrocinadores" confirmed={sponsorDone} total={sponsorTotal} />
+          <div className="space-y-4">
+            {sponsorGroups.map(({ tier, list, cols }) => (
+              <div key={tier.name} className={`grid gap-4 ${cols}`}>
+                {list.map((p, i) => (
+                  <SponsorSlot key={tier.name + i} person={p} tier={tier} />
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Jurado */}
+        <div>
+          <GroupHeader title="Jurado" confirmed={count(jurado)} total={jurado.length} />
+          <div className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4">
+            {jurado.map((p, i) => (
+              <PersonSlot key={i} person={p} />
+            ))}
+          </div>
+        </div>
+
+        {/* Mentores */}
+        <div>
+          <GroupHeader title="Mentores" confirmed={count(mentores)} total={mentores.length} />
+          <div className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4">
+            {mentores.map((p, i) => (
+              <PersonSlot key={i} person={p} />
+            ))}
+          </div>
+        </div>
+
+        {/* Participantes */}
+        <div>
+          <GroupHeader title="Participantes" confirmed={count(participantes)} total={participantes.length} />
+          <div className={`${card} p-5`}>
+            <div className="grid grid-cols-4 gap-x-3 gap-y-5 sm:grid-cols-6">
+              {participantes.map((p, i) => (
+                <PersonSlot key={i} person={p} size="sm" />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Footer() {
   return (
     <footer className="space-y-2 border-t border-white/10 pt-8 text-center text-sm text-white/40">
@@ -516,6 +672,7 @@ export default function HackathonPage() {
           <Sponsors />
           <Faq />
           <FinalCta />
+          <ConfirmedPanel />
           <Footer />
         </div>
       </main>
