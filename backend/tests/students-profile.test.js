@@ -188,13 +188,14 @@ describe("Student profile routes", () => {
   });
 
   describe("GET /api/students/:wallet_address/public", () => {
-    test("200 with the public profile and no email anywhere in the response", async () => {
+    test("200 with only the privacy-first public fields", async () => {
       const res = await request(app).get(`/api/students/${STUDENT}/public`).expect(200);
 
-      expect(res.body.student.wallet_address).toBe(STUDENT);
-      expect(res.body.student.total_certificates).toBe(1);
-      expect(res.body.student.share_count).toBe(2);
-      expect(res.body.student).not.toHaveProperty("email");
+      expect(res.body).toEqual({
+        student: { field_of_study: "Ciberseguridad", photo_url: null, total_certificates: 1 },
+      });
+      expect(res.body.student).not.toHaveProperty("wallet_address");
+      expect(res.body.student).not.toHaveProperty("share_count");
       expect(JSON.stringify(res.body)).not.toContain("ana@example.com");
     });
 
