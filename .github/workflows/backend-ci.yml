@@ -13,6 +13,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # A hung jest process otherwise runs until GitHub cancels it at 6 hours.
+    timeout-minutes: 15
     
     # Levantamos contenedores efímeros de Postgres y Redis para los tests
     services:
