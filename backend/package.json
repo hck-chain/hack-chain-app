@@ -57,6 +57,9 @@
   "jest": {
     "setupFiles": [
       "<rootDir>/tests/setup-env.js"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/tests/teardown-redis.js"
     ]
   }
 }
