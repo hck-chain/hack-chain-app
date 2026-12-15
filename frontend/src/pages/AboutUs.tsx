@@ -12,27 +12,33 @@ const AboutUs = () => {
   const teamMembers = [
     {
       name: 'Emmanuel Pastor',
-      role: t('team.roles.ceo'),
+      role: t('Founder & CEO'),
       imageUrl: '/images/team/Emmanuel Pastor.png',
       linkedinUrl: 'https://www.linkedin.com/in/juan-emmanuel-pastor-dominguez-a66787300/'
     },
     {
       name: 'Ainhoa López',
-      role: t('team.roles.ciso'),
+      role: t('Cofounder & CISO'),
       imageUrl: '/images/team/Ainhoa Lopez.png',
       linkedinUrl: 'https://www.linkedin.com/in/ainhoa-lópez-perelló-2351b72ba/'
     },
     {
       name: 'Héctor Ledesma',
-      role: t('team.roles.cto'),
+      role: t('Cofounder & CTO'),
       imageUrl: '/images/team/Hector Ledesma.png',
       linkedinUrl: 'www.linkedin.com/in/héctor-raciel-ledesma-vázquez-a67136311'
     },
     {
       name: 'Giana Cantarini',
-      role: t('team.roles.cmo'),
+      role: t('Chief Marketing Officer (CMO)'),
       imageUrl: '/images/team/Giana Cantarini.png',
       linkedinUrl: 'https://www.linkedin.com/in/giana-cantarini/'
+    },
+        {
+      name: 'Karla Lagunes',
+      role: t('Chief Legal Officer (CLO)'),
+      imageUrl: '/images/team/Karla Lagunes.png',
+      linkedinUrl: ''
     },
     {
       name: 'Luis Soto',
@@ -53,12 +59,6 @@ const AboutUs = () => {
       linkedinUrl: 'https://www.linkedin.com/in/fernandoanastasia1/'
     },
     {
-      name: 'Angel Peguero',
-      role: t('DevOps Engineer'),
-      imageUrl: '/images/team/Angel Peguero.png',
-      linkedinUrl: 'https://www.linkedin.com/in/angel-peguero/'
-    },
-    {
       name: 'Julián Ruiz',
       role: t('Blockchain Engineer'),
       imageUrl: '/images/team/Julian Ruiz.png',
@@ -77,10 +77,10 @@ const AboutUs = () => {
       linkedinUrl: 'https://www.linkedin.com/in/alido-de-leon-8b0a9233b/'
     },
     {
-      name: 'Pol Ribera',
-      role: t('Blockchain Developer'),
-      imageUrl: '/images/team/Pol Ribera.png',
-      linkedinUrl: 'https://www.linkedin.com/in/pol-ribera-moreno-084a46344/'
+      name: 'Aldo Hernández',
+      role: t('FullStack Developer'),
+      imageUrl: '/images/team/Aldo Hernández.png',
+      linkedinUrl: ''
     }
     
   ];
