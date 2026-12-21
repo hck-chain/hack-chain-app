@@ -52,6 +52,11 @@ describe("buildICS", () => {
 });
 
 describe("buildICSBuffer", () => {
+  // BASE_PARAMS has no uid, so the UID falls back to Date.now() and DTSTAMP to the current second:
+  // two real calls can differ by a millisecond and fail. A frozen clock makes the comparison exact.
+  beforeEach(() => jest.useFakeTimers({ now: new Date("2026-08-01T12:00:00Z") }));
+  afterEach(() => jest.useRealTimers());
+
   test("returns a Buffer with the same content as buildICS", () => {
     const buf = buildICSBuffer(BASE_PARAMS);
     expect(Buffer.isBuffer(buf)).toBe(true);
