@@ -11,6 +11,9 @@
 // The `||=` operator only writes when the variable is unset, so a real
 // environment (CI override, .env, a developer's terminal) always wins.
 
+// Runs first: no test file may start while a database URL points off this machine.
+require("./guardLocalDatabase").assertLocalDatabase();
+
 process.env.JWT_SECRET              ||= "test_jwt_secret";
 process.env.REFRESH_SECRET          ||= "test_refresh_secret";
 process.env.HARJOOT_API_BASE_URL    ||= "https://test.harjoot.local";
