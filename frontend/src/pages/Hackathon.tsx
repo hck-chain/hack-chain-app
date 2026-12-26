@@ -204,7 +204,9 @@ const CONFIRMED = {
     { name: "Juan Delgado" },
   ] as Person[],
   mentores: [] as Person[],
-  participantes: [] as Person[],
+    participantes: [
+    { name: "Paulo Suárez" },
+  ] as Person[],
 };
 
 const fill = (total: number, confirmed: Person[]): (Person | null)[] =>
