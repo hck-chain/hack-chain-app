@@ -28,6 +28,26 @@ function isRedisHealthy() {
   return healthy;
 }
 
+// Releases the shared client so the process can exit. Clearing the reference
+// first makes concurrent or repeated calls safe, and the next getRedis() builds
+// a fresh client instead of reusing a closed one.
+async function closeRedis() {
+  if (!client) return;
+  const closing = client;
+  client = undefined;
+  healthy = false;
+  // quit() queues behind pending commands while Redis is unreachable and would never settle.
+  if (closing.status !== "ready") {
+    closing.disconnect();
+    return;
+  }
+  try {
+    await closing.quit();
+  } catch {
+    closing.disconnect();
+  }
+}
+
 const SESSION_PREFIX = "session:";
 
 function sessionKey(walletAddress) {
@@ -47,4 +67,4 @@ async function deleteSession(walletAddress) {
   await getRedis().del(sessionKey(walletAddress));
 }
 
-module.exports = { getRedis, isRedisHealthy, cacheSession, sessionExists, deleteSession };
+module.exports = { getRedis, closeRedis, isRedisHealthy, cacheSession, sessionExists, deleteSession };
